@@ -148,8 +148,8 @@ function miniCucina(){return new Promise(ok=>{occupato=true;modo='cucina';const 
     if(giri>=3||err>=4){e.hidden=true;modo='gioco';occupato=false;ok(giri>=3);return}vel=.75+giri*.2;if(g)zona();$('#cucina p').textContent=(g?'Ottimo! ':'Quasi! ')+`Cottura ${giri+1} di 3`};
   if(VM.veloce)for(let i=0;i<3;i++)VM.cuoci();else $('#cucina button').focus()})}
 async function convinci(id){const m=id=='michele',n=who(id).n;S.m3=1;if(!S.met.includes(id)){S.met.push(id);await dici([[id,PG[id].greet]])}
-  await dici(m?[[id,PG.michele.q],[id,'Il treno per Bari è tra venti minuti. È… una terapia. Aria di mare. Me l’ha detto un cugino.']]:[[id,'Fammi passare! Ho quattordici pacchi e la posta chiude!'],['P','Ma sei in turno! E di solito quello che scappa sono io.']]);
-  const O=m?[['Ti offro il pranzo!','Mia nonna lo offre meglio. E ti chiede pure se vuoi il bis.'],['Resta: ti segno il weekend di pesca nei turni.',null],['Vediamo la febbre?','Il mio termometro segna sempre 41. È un modello pugliese.']]
+  await dici(m?[[id,PG.michele.q],[id,'Il treno per Lecce è tra venti minuti. È… una terapia. Aria di mare. Me l’ha detto un cugino.']]:[[id,'Fammi passare! Ho quattordici pacchi e la posta chiude!'],['P','Ma sei in turno! E di solito quello che scappa sono io.']]);
+  const O=m?[['Ti offro il pranzo!','Mia nonna lo offre meglio. E ti chiede pure se vuoi il bis.'],['Resta: ti segno il weekend di pesca nei turni.',null],['Vediamo la febbre?','Il mio termometro segna sempre 41. È un modello salentino.']]
     :[['I soldi non fanno la felicità.','Questa frase la dice solo chi paga il prezzo pieno.'],['Oggi le poste sono in sciopero.',null],['Ti compro qualcosa io!','Bene! Il prezzo per i colleghi è doppio.']];
   while(true){const i=await chiedi(`Come convinci ${n}?`,[...O.map(o=>o[0]),`★ ${PG[S.p].ab}`]);
     if(i==3){AU.fx('speciale');flash=.4;await dici([['','Usi '+PG[S.p].ab+'!'],['P',V().conv],[id,m?'…Accidenti. Questa mi ha guarito.':'…Va bene. Ma il tempo perso lo fatturo.']]);break}
@@ -235,7 +235,7 @@ async function lotta(k){
     if(N.boss&&!B.rab&&B.hp<B.max*.5){B.rab=1;AU.fx('ruggito');await log('Il Mostro si infuria: «SERVE UNA RIUNIONE SULLE RIUNIONI!»',900);const a=caso(col),aiuto={alex:'un cornetto quasi intero',denisa:'una porzione di polo',gaia:'un caffè, ma lo rivuole',michele:'una frisella'}[a]||'un caffè al volo';await log(`${PG[a].n} si affaccia alla porta e ti lancia ${aiuto}!`,700);curaB(30);B.gr=3;aggB();await log('Energia +30 e grinta piena! Il reparto è con te.',500)}
     if(B.stordito){B.stordito=0;continue}
     const A=caso(N.atk.filter(z=>z!==B.ua));B.ua=A;await log(`${A[0]}! ${A[2]}`,800);B.px=.4;
-    if(B.scudo){B.scudo--;AU.fx('boing');await log('Mancato! Risulti in Puglia.',400)}
+    if(B.scudo){B.scudo--;AU.fx('boing');await log('Mancato! Risulti in Salento.',400)}
     else{const d=Math.max(2,Math.round(A[1]*(1.18-P.st[2]*.06)*(B.deb?.6:1)*(B.rab?1.12:1)*(.88+Math.random()*.24)));S.hp=Math.max(0,S.hp-d);B.pf=.4;AU.fx('ahi');B.num={v:'-'+d,t:1,s:1};if(A[3]=='g')B.gr=Math.max(0,B.gr-1);if(A[3]=='w')B.deboleP=1;aggB();await attesa(450)}
     if(B.deb)B.deb--;
     if(S.hp<=0){await log('Energia finita! Crolli su una sedia… per cinque minuti.',1000);S.hp=S.max;S.caffe++;curaB(0);await log('Un collega ti porta un caffè. Energia piena! Si riprova.',900);B.hp=Math.min(B.max,B.hp+Math.round(B.max*.15));aggB()}
