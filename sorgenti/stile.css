@@ -89,3 +89,4 @@ body[data-m=gioco] #muto{bottom:auto;top:calc(66px + var(--st))}body[data-m=sel]
 #cla li>b{text-align:center}#cla li img{width:40px;height:40px;background:#a8e0f0;object-fit:cover;object-position:top}#cla li span{line-height:1.1;display:block}#cla li em{font-style:normal;font-size:20px;min-width:1.4em;text-align:right}#cla li .bar{margin-top:3px}#cla li .bar i{background:var(--rosso)}
 #cla .m1{background:#ffd840}#cla .m2{background:#dce4f0}#cla .m3{background:#f0c098}#clax{flex:none}
 @media(max-height:480px){#cla .box{width:min(760px,100%);padding:9px 14px;gap:6px}#cla h2{font-size:20px}#cla ol{grid-template-columns:1fr 1fr}#cla li img{width:30px;height:30px}#cla li{grid-template-columns:24px 30px minmax(0,1fr) auto;padding:1px 8px}#clax{min-height:40px;padding:4px}}
+#croce::before{content:"";position:absolute;inset:-26px}
