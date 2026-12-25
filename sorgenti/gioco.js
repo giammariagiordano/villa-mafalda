@@ -251,12 +251,29 @@ function mossa(P){return new Promise(ok=>{const d=$('#mosse');aggB();
   $('#log').hidden=true;d.hidden=false;vedi(0);
   if(VM.veloce)setTimeout(()=>{if(B.gr>=3)fine({sp:1});else if(S.hp<S.max*.35&&S.caffe)fine({z:'caffe'});else fine({m:P.mv[Math.random()<.7?0:1]})},1)})}
 // ---------- finale ----------
-async function finale(){const c=ruoli(S.p).capo;AU.play('festa');G.dir=0;
-  await dici([['','Posi il Registro Supremo sul leggio. I telefoni tacciono. Le stampanti stampano. Una lacrima scende al monitor 2.'],[c,'Il reparto è salvo! Ottimo lavoro, {P}.'],['norma','Approvato. Timbrato. Archiviato. E… grazie.'],['P',V().fin]]);
-  AU.fx('drin');await dici([['','DRIIIN! …Pronto? È la Direzione: «Domani arriva l’ispezione.»']]);
-  const f=mem.get('vm_finiti','localStorage')||[];if(!f.includes(S.p))f.push(S.p);mem.set('vm_finiti',f,'localStorage');mem.del('vm_save');
-  modo='fine';$('#hud').hidden=$('#toast').hidden=$('#luogo').hidden=true;const s=S.t|0;$('#fine img').src=RITRATTI[S.p];$('#fine h2').textContent='Reparto salvato!';$('#fine q').textContent=V().fin;$('#voto').textContent=VOTI.find(v=>s<v[0])[1];
-  $('#stat').textContent=`${PG[S.p].n} in ${Math.floor(s/60)} min ${s%60} s. Colleghi incontrati: ${S.met.filter(x=>PG[x]).length} su 11. Battaglie: ${S.lotte}. Finali scoperti: ${f.length} su 12.`;
+const chi=id=>id=='P'||id==S.p?G:NPC.find(n=>n.id==id);
+let CUT=[],squat=0,mini=null;
+function muovi(id,x,y){const o=chi(id);if(!o)return Promise.resolve();const dx=x*T-o.px,dy=y*T-o.py;o.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?2:3):(dy<0?1:0);
+  const arriva=()=>{o.px=x*T;o.py=y*T;o.x=x;o.y=y;o.vai=0};if(VM.veloce){arriva();return Promise.resolve()}
+  return new Promise(ok=>{o.vai=1;CUT.push({o,tx:x*T,ty:y*T,ok:()=>{arriva();ok()}})})}
+async function recita(passi){occupato=true;document.body.classList.add('scena');
+  for(const p of passi){const [c,x,y,z]=p;
+    if(c[0]!='@'){await dici([p]);occupato=true;continue}
+    if(c=='@scena'){$('#sipario').hidden=false;await attesa(480);popola();occupato=true;mini=null;emo=[];G.tieni=null;G.nascosto=0;for(const k in x){const o=chi(k);if(o){[o.x,o.y,o.dir]=x[k];o.px=o.x*T;o.py=o.y*T}}await attesa(120);$('#sipario').hidden=true;await attesa(300)}
+    if(c=='@riga'){const n=NPC.length,x0=G.x-(n>>1);NPC.forEach((q,i)=>{q.x=x0+i+(i>=n>>1?1:0);q.y=x;q.px=q.x*T;q.py=q.y*T;q.dir=y})}
+    if(c=='@va')await muovi(x,y,z);if(c=='@parte')muovi(x,y,z);
+    if(c=='@emo'){for(const k of x=='*'?NPC.map(n=>n.id):[x])emo.push({id:k=='P'?S.p:k,t:2.2,s:y});AU.fx(y=='♥'?'cura':y=='!'?'boing':'mov');await attesa(900)}
+    if(c=='@tieni'){const o=chi(x);if(o)o.tieni=y;if(y)AU.fx('su')}
+    if(c=='@via'){if(x=='P')G.nascosto=1;else NPC=NPC.filter(n=>n.id!=x)}
+    if(c=='@fx'){AU.fx(x);await attesa(450)}if(c=='@squat'){squat=x;await attesa(x*1000)}if(c=='@flash'){flash=.6;AU.fx('mov');await attesa(450)}
+    if(c=='@mostrino'){if(!mini)mini={px:x*T,py:y*T};else if(VM.veloce)mini.px=x*T;else await new Promise(ok=>CUT.push({o:mini,tx:x*T,ty:y*T,ok}))}}}
+async function finale(){const c=ruoli(S.p).capo;AU.play('festa');G.dir=0;S.reg=2;
+  await dici([['','Posi il Registro Supremo sul leggio. I telefoni tacciono. Le stampanti stampano. Una lacrima scende al monitor 2.'],[c,'Il reparto è salvo! Ottimo lavoro, {P}.'],['norma','Approvato. Timbrato. Archiviato. E… grazie.']]);
+  const F=FINALI[S.p];await recita([...F.s,['P',V().fin]]);
+  const f=mem.get('vm_finiti','localStorage')||[];if(!f.includes(S.p))f.push(S.p);mem.set('vm_finiti',f,'localStorage');mem.del('vm_save');const tutti=f.length>=IDS.length;
+  if(tutti)await recita(SEGRETO.s);
+  modo='fine';document.body.classList.remove('scena');$('#hud').hidden=$('#toast').hidden=$('#luogo').hidden=true;const s=S.t|0;$('#fine img').src=RITRATTI[S.p];$('#fine h2').textContent=F.t;$('#nfin').textContent=`Il finale di ${PG[S.p].n}`;$('#fine q').textContent=V().fin;$('#voto').textContent=VOTI.find(v=>s<v[0])[1];
+  $('#stat').textContent=`${PG[S.p].n} in ${Math.floor(s/60)} min ${s%60} s. Colleghi incontrati: ${S.met.filter(x=>PG[x]).length} su 11. Battaglie: ${S.lotte}. `+(tutti?'Tutti i 12 finali scoperti, più quello segreto!':`Finali scoperti: ${f.length} su 12. Trovali tutti: c’è un finale segreto.`);
   $('#fine').hidden=false;document.body.dataset.m='fine';$('#ancora').focus();for(let i=0;i<90;i++)part.push({x:Math.random()*VW,y:-Math.random()*VH,vx:0,vy:35+Math.random()*40,t:9,c:caso(['#f8d048','#e86474','#58b8e8','#68d088','#fff']),s:1})}
 // ---------- schermate ----------
 let scelto=mem.get('vm_pers','localStorage')||'benito';
@@ -264,11 +281,11 @@ function titolo(){modo='titolo';S=null;document.body.dataset.m='titolo';for(cons
 function selezione(){modo='sel';S=null;document.body.dataset.m='sel';$('#tit').hidden=true;$('#fine').hidden=true;$('#hud').hidden=true;$('#sel').hidden=false;AU.play('titolo');const f=mem.get('vm_finiti','localStorage')||[];
   const g=$('#griglia');g.replaceChildren(...IDS.map(id=>{const b=document.createElement('button');b.dataset.id=id;b.setAttribute('aria-label',PG[id].n+', '+PG[id].r);const i=new Image();i.src=RITRATTI[id];i.alt='';const s=document.createElement('span');s.textContent=PG[id].n+(f.includes(id)?' ✓':'');b.append(i,s);b.onclick=()=>{AU.fx('mov');mostra(id)};b.ondblclick=()=>via(id);return b}));mostra(scelto)}
 function mostra(id){scelto=id;const p=PG[id];document.querySelectorAll('#griglia button').forEach(b=>{const s=b.dataset.id==id;b.classList.toggle('on',s);b.setAttribute('aria-pressed',s);if(s&&modo=='sel')b.focus({preventScroll:true})});
-  $('#sch img').src=RITRATTI[id];$('#sch h2').textContent=p.n;$('#sch h3').textContent=p.r+' · '+p.t;$('#sch q').textContent=p.q;$('#sch .ab b').textContent=p.ab;$('#sch .ab span').textContent=p.abd;
+  $('#sch img').src=RITRATTI[id];$('#sch h2').textContent=p.n;$('#sch h3').textContent=p.r+' · '+p.t;$('#sch q').textContent=p.q;const fatto=(mem.get('vm_finiti','localStorage')||[]).includes(id);$('#fs').textContent=fatto?'✓ Finale: '+FINALI[id].t:'Finale ancora da scoprire';$('#sch .ab b').textContent=p.ab;$('#sch .ab span').textContent=p.abd;
   $('#sch ul').replaceChildren(...['Energia','Grinta','Pazienza'].map((n,i)=>{const l=document.createElement('li');l.textContent=n;const s=document.createElement('i');s.textContent='●'.repeat(p.st[i]);const o=document.createElement('u');o.textContent='●'.repeat(5-p.st[i]);l.append(s,o);return l}));$('#via').textContent='Gioca con '+p.n}
 async function via(id){AU.init();AU.fx('su');nuovo(id);avvia();const v=PG[id].v;await dici([['','Casa di Cura Villa Mafalda, Roma. Terapia Intensiva. Ore 7:00.'],['P',v.arr],['','Un telefono squilla. Poi due. Poi tutti. Qualcuno grida dalla postazione infermieri…']]);
   await fase(1,'Il caos');avviso(matchMedia('(pointer:coarse)').matches?'Usa la croce o tocca dove andare. A per parlare.':'Frecce per muoverti, Invio per parlare. O clicca dove andare.')}
-function avvia(){modo='gioco';occupato=false;cool=radar=invis=0;part=[];emo=[];guida=null;giu.length=0;document.body.dataset.m='gioco';$('#sel').hidden=$('#tit').hidden=$('#fine').hidden=true;$('#hud').hidden=false;G.dir=0;stanza=-1;popola();AU.play('reparto')}
+function avvia(){modo='gioco';occupato=false;document.body.classList.remove('scena');CUT=[];squat=0;mini=null;G.tieni=null;G.nascosto=0;G.vai=0;cool=radar=invis=0;part=[];emo=[];guida=null;giu.length=0;document.body.dataset.m='gioco';$('#sel').hidden=$('#tit').hidden=$('#fine').hidden=true;$('#hud').hidden=false;G.dir=0;stanza=-1;popola();AU.play('reparto')}
 function continua(){S=mem.get('vm_save','localStorage');if(!S)return selezione();AU.init();avvia()}
 function zaino(){if(modo!='gioco'||!S)return;const z=$('#zaino');if(!z.hidden){z.hidden=true;occupato=false;return}if(occupato)return;occupato=true;z.hidden=false;const agg=()=>{
   $('#zaino ul').replaceChildren(...missioni().map(([k,t])=>{const l=document.createElement('li');l.textContent=(k?'✓ ':'▶ ')+t;l.className=k?'si':'';return l}));
@@ -309,6 +326,7 @@ const DD=[[0,1],[0,-1],[-1,0],[1,0]];let cam={x:0,y:0};
 function passo(o,dt,v){const [x0,y0,x1,y1]=o.mv;o.q=Math.min(1,o.q+dt*v);o.px=(x0+(x1-x0)*o.q)*T;o.py=(y0+(y1-y0)*o.q)*T;if(o.q>=1)o.mv=null}
 function agg(dt){tempo+=dt;if(flash>0)flash-=dt;part=part.filter(p=>(p.t-=dt)>0);part.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt});
   if(B){B.t+=dt;for(const k of['nf','pf','px'])if(B[k]>0)B[k]-=dt;if(B.num&&(B.num.t-=dt)<0)B.num=null;if(B.fx&&(B.fx.t-=dt)<0)B.fx=null;if(B.ko)B.ko+=dt}
+  if(squat>0)squat-=dt;for(const k of CUT.slice()){const o=k.o,dx=k.tx-o.px,dy=k.ty-o.py,d=Math.hypot(dx,dy),v=95*dt;o.anim=(o.anim||0)+dt*8;if(d<=v){o.px=k.tx;o.py=k.ty;CUT=CUT.filter(q=>q!==k);k.ok()}else{o.px+=dx/d*v;o.py+=dy/d*v}}
   if(!S||modo!='gioco')return;S.t+=dt;if(cool>0){cool-=dt;$('#bX').style.setProperty('--c',Math.max(0,cool/25*100)+'%')}radar=Math.max(0,radar-dt);invis=Math.max(0,invis-dt);if(guida&&(guida.t-=dt)<0)guida=null;if(tocco&&(tocco.t-=dt)<0)tocco=null;emo=emo.filter(e=>(e.t-=dt)>0);
   if(G.mv){passo(G,dt,7);G.anim+=dt*9;if(!G.mv)arrivata()}
   if(!G.mv&&!occupato){let d=giu[0];if(d===undefined&&path.length){const [x,y]=path[0];d=DD.findIndex(q=>q[0]==x-G.x&&q[1]==y-G.y);if(d<0)path=[];else path.shift()}
@@ -341,11 +359,12 @@ function disegna(){
     if(o===PC&&!S.pc){R(cx,'#2038a0',x+3,y-11,10,7);R(cx,tempo%1<.5?'#fff':'#e84c5c',x+7,y-10,2,3);R(cx,'#fff',x+7,y-6,2,1)}
     if(o===LEG&&S.ph==5&&S.reg>1)cx.drawImage(ICO.registro,x+1,y-15)}])}
   for(const i of ITEM){const b=i.a?0:Math.sin(tempo*4+i.x)*1.5|0,hot=radar>0&&(S.p!='alex'||!/moneta|registro/.test(i.k));L.push([i.y*T+(i.a?17:10),()=>{if(!i.a)ombra(i.x*T+8,i.y*T+13,8);cx.drawImage(ICO[i.k],i.x*T+1,i.y*T-i.a+b);if((tempo*2+i.x)%3<.3)R(cx,'#fff',i.x*T+11,i.y*T-i.a+1,2,2);if(hot||i.k=='registro'){cx.strokeStyle=tempo%.4<.2?'#ffe040':'#fff';cx.lineWidth=1;cx.strokeRect(i.x*T-.5,i.y*T-i.a-1.5,17,17)}}])}
-  for(const n of NPC){const fug=n.id==ruoli(S.p).fug&&S.m3<2;L.push([n.py+T-2,()=>{omino(n.id,n.px,n.py,n.dir,n.mv?n.anim:0,{b:!n.mv&&(tempo*1.6+n.hx*.3)%2<1?0:-0,});if(n.parla&&tempo%.3<.15)R(cx,'#fff',n.px+13,n.py-8,2,2);
+  for(const n of NPC){const fug=n.id==ruoli(S.p).fug&&S.m3<2;L.push([n.py+T-2,()=>{omino(n.id,n.px,n.py,n.dir,n.mv||n.vai?n.anim:0,{b:squat>0?Math.abs(Math.sin(tempo*5))*5|0:0});if(n.tieni)cx.drawImage(ICO[n.tieni],n.px+1|0,n.py-25|0);if(n.parla&&tempo%.3<.15)R(cx,'#fff',n.px+13,n.py-8,2,2);
     if(fug){R(cx,INK,n.px-5,n.py+5,9,9);R(cx,'#c87838',n.px-4,n.py+6,7,7);R(cx,'#f0b868',n.px-4,n.py+8,7,1);R(cx,INK,n.px-2,n.py+3,3,2)}
     const e=emo.find(q=>q.id==n.id);if(e)nuvola(n.px+2,n.py-24,e.s)}])}
   for(const f of FOE)L.push([f.py+T-2,()=>{const b=f.mv?Math.sin(tempo*20)|0:0;ombra(f.px+8,f.py+14,15);const X=f.px|0,Y=(f.py-7|0)+b;if(f.k=='carrello'){R(cx,INK,X,Y,16,20);R(cx,'#c8d4ec',X+1,Y+1,14,16);R(cx,'#e86474',X+3,Y+8,10,3);R(cx,'#58b8e8',X+3,Y+12,10,3);R(cx,'#fff',X+3,Y+2,4,4);R(cx,'#fff',X+9,Y+2,4,4);R(cx,INK,X+4,Y+3,2,3);R(cx,INK,X+10,Y+3,2,3)}else{R(cx,INK,X,Y+3,17,17);R(cx,'#f4f0e4',X+1,Y+4,15,14);R(cx,'#fff',X+4,Y-2,9,6);R(cx,'#e84c5c',X+3,Y+7,3,3);R(cx,'#e84c5c',X+10,Y+7,3,3);R(cx,INK,X+3,Y+13,11,3);R(cx,'#fff',X+5,Y+14,7,3+(tempo*3%3|0))}if(f.t>2)nuvola(X+2,Y-15,'…')}]);
-  L.push([G.py+T-1.5,()=>omino(S.p,G.px,G.py,G.dir,G.mv||giu.length&&!occupato?G.anim+1:0,{a:invis?.5:1})]);
+  L.push([G.py+T-1.5,()=>{if(G.nascosto)return;omino(S.p,G.px,G.py,G.dir,G.vai||G.mv||giu.length&&!occupato?G.anim+1:0,{a:invis?.5:1,b:squat>0?Math.abs(Math.sin(tempo*5))*5|0:0});if(G.tieni)cx.drawImage(ICO[G.tieni],G.px+1|0,G.py-25|0);const e=emo.find(q=>q.id==S.p);if(e)nuvola(G.px+2,G.py-24,e.s)}]);
+  if(mini)L.push([mini.py+T,()=>{ombra(mini.px+8,mini.py+15,30);cx.save();cx.translate(mini.px-10|0,mini.py-20+(Math.sin(tempo*8)*1.5|0));cx.scale(.36,.36);disMostro(cx,0,0,tempo,0);cx.restore();R(cx,'#e84050',mini.px+7,mini.py+5,3,2);R(cx,'#e84050',mini.px+7,mini.py+7,3,6)}]);
   L.sort((a,b)=>a[0]-b[0]).forEach(l=>l[1]());
   // targhe
   cx.font='10px Mafalda';cx.textAlign='center';for(const s of STANZE)if(s.d){const y=s.y0<10?11*T+3:19*T-10,n=s.n.replace(' farmaci e materiali','').replace(' del caposala',''),w=cx.measureText(n).width+8|0,x=(s.d+1)*T-w/2|0,yy=s.y0<10?9*T-6:19*T-7;if(Math.abs(G.px-s.d*T)<130){R(cx,INK,x-1,yy-1,w+2,13);R(cx,'#fff8dc',x,yy,w,11);cx.fillStyle=INK;cx.fillText(n,x+w/2,yy+9)}}
@@ -380,5 +399,5 @@ function disTitolo(){const t=tempo,g=cx;const C=['#3858b0','#5884d0','#80b4e8','
   const sp=30,tot=Math.max(VW+40,IDS.length*sp+20);IDS.forEach((id,i)=>{const x=((t*22+i*sp)%tot)-20;omino(id,x,by+17,3,t*7+i,{})})}
 let prec=0;function giro(ts){const dt=Math.min(.05,(ts-prec)/1000||0);prec=ts;try{agg(dt);disegna()}catch(e){console.error(e)}requestAnimationFrame(giro)}
 if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');addEventListener('touchstart',()=>document.body.classList.add('touch'),{once:true,passive:true});
-Object.defineProperties(VM,Object.getOwnPropertyDescriptors({muove:()=>path.length>0,get S(){return S},get G(){return G},get modo(){return modo},get occ(){return occupato},get NPC(){return NPC},get FOE(){return FOE},get B(){return B},mete,vaiA,strada,via,selezione,titolo,lotta,parla,effetto,agg,popola,fase,finale,set S(v){S=v}}));
+Object.defineProperties(VM,Object.getOwnPropertyDescriptors({recita,avvia,nuovo,muove:()=>path.length>0,get S(){return S},get G(){return G},get modo(){return modo},get occ(){return occupato},get NPC(){return NPC},get FOE(){return FOE},get B(){return B},mete,vaiA,strada,via,selezione,titolo,lotta,parla,effetto,agg,popola,fase,finale,set S(v){S=v}}));
 (document.fonts?document.fonts.load('20px Mafalda'):Promise.resolve()).finally(()=>{titolo();requestAnimationFrame(giro)});
