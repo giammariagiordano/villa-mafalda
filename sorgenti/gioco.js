@@ -2,13 +2,24 @@
 const $=s=>document.querySelector(s), IDS=Object.keys(PG), who=id=>PG[id]||ALTRI[id];
 const cv=$('#cv'),cx=cv.getContext('2d');
 let VW=320,VH=200,SC=2;
-function misura(){const d=window.devicePixelRatio||1,w=innerWidth*d,h=innerHeight*d;SC=Math.max(1,Math.floor(Math.min(w/216,h/(w>h?232:192))));VW=Math.ceil(w/SC);VH=Math.ceil(h/SC);cv.width=VW;cv.height=VH;cv.style.width=VW*SC/d+'px';cv.style.height=VH*SC/d+'px';cx.imageSmoothingEnabled=false}
-addEventListener('resize',misura);misura();
+function misura(){const d=window.devicePixelRatio||1,w=innerWidth*d,h=innerHeight*d;if(!w||!h)return;SC=Math.max(1,w>h?Math.round(Math.min(w/216,h/232)):Math.floor(Math.min(w/216,h/192)));VW=Math.ceil(w/SC);VH=Math.ceil(h/SC);cv.width=VW;cv.height=VH;cv.style.width=VW*SC/d+'px';cv.style.height=VH*SC/d+'px';cx.imageSmoothingEnabled=false}
+misura();
+// iPhone aggiorna le misure in ritardo dopo la rotazione: rimisura piu' volte
+const rimisura=()=>{for(const t of[0,120,350,800])setTimeout(()=>{scrollTo(0,0);misura()},t)};
+addEventListener('resize',rimisura);addEventListener('orientationchange',()=>{giu.length=0;rimisura()});addEventListener('pageshow',rimisura);
+// niente zoom: pizzico (anche croce + A insieme) e doppio tocco
+for(const n of['gesturestart','gesturechange','gestureend'])document.addEventListener(n,e=>e.preventDefault(),{passive:false});
+for(const n of['touchstart','touchmove'])document.addEventListener(n,e=>{if(e.cancelable&&(e.touches.length>1||e.target.closest('#pad,#cv')))e.preventDefault()},{passive:false});
+{let ut=0,sx=0,sy=0;document.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+ document.addEventListener('touchend',e=>{const t=e.changedTouches[0],ora=e.timeStamp,rapido=ora-ut<400;ut=ora;if(!rapido||!e.cancelable||e.target.closest('#pad,#cv')||Math.hypot(t.clientX-sx,t.clientY-sy)>12)return;e.preventDefault();e.target.click()},{passive:false})}
+document.addEventListener('dblclick',e=>e.preventDefault());
+// se lo zoom scatta comunque, torna da solo alla misura giusta
+if(window.visualViewport){let zt;visualViewport.addEventListener('resize',()=>{clearTimeout(zt);if(visualViewport.scale>1.02)zt=setTimeout(()=>{const m=document.querySelector('meta[name=viewport]'),c=m.content;m.content=c.replace('initial-scale=1','initial-scale=1.0001,minimum-scale=1');setTimeout(()=>{m.content=c;rimisura()},60)},200)})}
 const attesa=ms=>new Promise(r=>setTimeout(r,ms*(VM.veloce?0.02:1)));
 const caso=a=>a[Math.random()*a.length|0];
 const VM=window.VM={}; // appiglio per le prove automatiche
 // ---------- memoria ----------
-const mem={get(k,s='sessionStorage'){try{return JSON.parse(window[s].getItem(k))}catch(e){return null}},set(k,v,s='sessionStorage'){try{window[s].setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
+const mem={get(k,s='sessionStorage'){try{return JSON.parse(window[s].getItem(k))}catch(e){return null}},set(k,v,s='sessionStorage'){try{window[s].setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 let S=null, modo='titolo', occupato=false;
 const RIT={};for(const k in RITRATTI){const i=new Image();i.src=RITRATTI[k];RIT[k]=i}
 const SPR={};for(const k of [...IDS,'norma','antonello'])SPR[k]=sprite(who(k).look);
@@ -57,7 +68,7 @@ let NPC=[],FOE=[],ITEM=[],G={px:0,py:0,dir:0,mv:null,anim:0},path=[],pathAct=nul
 const MONETE=[[9,16],[31,12],[46,16],[22,7],[33,6],[41,8],[4,23],[20,27],[27,26],[36,26],[14,17]],CAFFE=[[12,5],[42,25],[31,26]],CORN=[[20,23],[28,3],[40,4]];
 function ruoli(p){return{capo:p=='benito'?'julia':'benito',mat:p=='marta'?'anna':'marta',tes:p=='carlos'?'elisa':'carlos',cuoco:p=='denisa'?'alex':'denisa',fug:p=='michele'?'gaia':'michele'}}
 const POS={benito:[22,15],julia:[25,14],gaia:[7,26],elisa:[29,5],alex:[16,26],michele:[43,12],marta:[27,23],olesea:[32,16],carlos:[41,24],anna:[41,5],chiara:[15,13],denisa:[18,22],antonello:[14,5]};
-function nuovo(p){S={p,ph:1,x:2,y:12,hp:0,max:80+10*PG[p].st[0],mon:0,caffe:1,corn:1,tel:0,pc:0,leg:0,ind:[],met:[],m1:0,ing:{},m2:0,m3:0,preso:[],vinti:[],t:0,reg:0,lotte:0,ult:null,quiz:0};S.hp=S.max;mem.set('vm_pers',p)}
+function nuovo(p){S={p,ph:1,x:2,y:12,hp:0,max:80+10*PG[p].st[0],mon:0,caffe:1,corn:1,tel:0,pc:0,leg:0,ind:[],met:[],m1:0,ing:{},m2:0,m3:0,preso:[],vinti:[],t:0,reg:0,lotte:0,ult:null,quiz:0};S.hp=S.max;mem.set('vm_pers',p,'localStorage')}
 function popola(){const r=ruoli(S.p);
   NPC=[...IDS.filter(i=>i!=S.p),'antonello'].map(id=>{let [x,y]=POS[id];if(id==r.fug&&S.m3<2)[x,y]=[43,12];else if(id=='michele'&&S.m3>1)[x,y]=[38,6];else if(id=='gaia'&&S.p=='michele'&&S.m3>1)[x,y]=[7,26];return{id,x,y,px:x*T,py:y*T,dir:0,hx:x,hy:y,t:Math.random()*4,vaga:id=='olesea'||id=='chiara'}});
   if(S.ph>=4)NPC.push({id:'norma',x:5,y:3,px:5*T,py:3*T,dir:0,hx:5,hy:3,t:0});
@@ -67,7 +78,7 @@ function popola(){const r=ruoli(S.p);
   if(S.ph==3&&S.m2==1){add('pollo',3,25,6);add('penne',23,28,12);add('cipolla',20,6,6)}
   if(S.ph==5&&!S.reg)add('registro',5,6);
   G.x=S.x;G.y=S.y;G.px=S.x*T;G.py=S.y*T;G.mv=null;path=[];guida=null;hud()}
-const salva=()=>{if(S){S.x=G.x;S.y=G.y;mem.set('vm_save',S)}};
+const salva=()=>{if(S){S.x=G.x;S.y=G.y;mem.set('vm_save',S,'localStorage')}};
 const npcA=(x,y)=>NPC.find(n=>n.x==x&&n.y==y),foeA=(x,y)=>FOE.find(n=>n.x==x&&n.y==y),itemA=(x,y)=>ITEM.find(n=>n.x==x&&n.y==y),timbri=()=>(S.m1==4)+(S.m2==3)+(S.m3==2);
 const chiusa=(x,y)=>y==10&&(x==5||x==6)&&S.ph<4;
 const libero=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&!solid[y][x]&&!chiusa(x,y)&&!npcA(x,y);
@@ -248,8 +259,8 @@ async function finale(){const c=ruoli(S.p).capo;AU.play('festa');G.dir=0;
   $('#stat').textContent=`${PG[S.p].n} in ${Math.floor(s/60)} min ${s%60} s. Colleghi incontrati: ${S.met.filter(x=>PG[x]).length} su 11. Battaglie: ${S.lotte}. Finali scoperti: ${f.length} su 12.`;
   $('#fine').hidden=false;document.body.dataset.m='fine';$('#ancora').focus();for(let i=0;i<90;i++)part.push({x:Math.random()*VW,y:-Math.random()*VH,vx:0,vy:35+Math.random()*40,t:9,c:caso(['#f8d048','#e86474','#58b8e8','#68d088','#fff']),s:1})}
 // ---------- schermate ----------
-let scelto=mem.get('vm_pers')||'benito';
-function titolo(){modo='titolo';S=null;document.body.dataset.m='titolo';for(const k of['#sel','#fine','#hud','#bat','#dlg','#scelte','#zaino'])$(k).hidden=true;$('#tit').hidden=false;$('#cont').hidden=!mem.get('vm_save');AU.play('titolo')}
+let scelto=mem.get('vm_pers','localStorage')||'benito';
+function titolo(){modo='titolo';S=null;document.body.dataset.m='titolo';for(const k of['#sel','#fine','#hud','#bat','#dlg','#scelte','#zaino'])$(k).hidden=true;$('#tit').hidden=false;$('#cont').hidden=!mem.get('vm_save','localStorage');AU.play('titolo')}
 function selezione(){modo='sel';S=null;document.body.dataset.m='sel';$('#tit').hidden=true;$('#fine').hidden=true;$('#hud').hidden=true;$('#sel').hidden=false;AU.play('titolo');const f=mem.get('vm_finiti','localStorage')||[];
   const g=$('#griglia');g.replaceChildren(...IDS.map(id=>{const b=document.createElement('button');b.dataset.id=id;b.setAttribute('aria-label',PG[id].n+', '+PG[id].r);const i=new Image();i.src=RITRATTI[id];i.alt='';const s=document.createElement('span');s.textContent=PG[id].n+(f.includes(id)?' ✓':'');b.append(i,s);b.onclick=()=>{AU.fx('mov');mostra(id)};b.ondblclick=()=>via(id);return b}));mostra(scelto)}
 function mostra(id){scelto=id;const p=PG[id];document.querySelectorAll('#griglia button').forEach(b=>{const s=b.dataset.id==id;b.classList.toggle('on',s);b.setAttribute('aria-pressed',s);if(s&&modo=='sel')b.focus({preventScroll:true})});
@@ -258,7 +269,7 @@ function mostra(id){scelto=id;const p=PG[id];document.querySelectorAll('#griglia
 async function via(id){AU.init();AU.fx('su');nuovo(id);avvia();const v=PG[id].v;await dici([['','Casa di Cura Villa Mafalda, Roma. Terapia Intensiva. Ore 7:00.'],['P',v.arr],['','Un telefono squilla. Poi due. Poi tutti. Qualcuno grida dalla postazione infermieri…']]);
   await fase(1,'Il caos');avviso(matchMedia('(pointer:coarse)').matches?'Usa la croce o tocca dove andare. A per parlare.':'Frecce per muoverti, Invio per parlare. O clicca dove andare.')}
 function avvia(){modo='gioco';occupato=false;cool=radar=invis=0;part=[];emo=[];guida=null;giu.length=0;document.body.dataset.m='gioco';$('#sel').hidden=$('#tit').hidden=$('#fine').hidden=true;$('#hud').hidden=false;G.dir=0;stanza=-1;popola();AU.play('reparto')}
-function continua(){S=mem.get('vm_save');if(!S)return selezione();AU.init();avvia()}
+function continua(){S=mem.get('vm_save','localStorage');if(!S)return selezione();AU.init();avvia()}
 function zaino(){if(modo!='gioco'||!S)return;const z=$('#zaino');if(!z.hidden){z.hidden=true;occupato=false;return}if(occupato)return;occupato=true;z.hidden=false;const agg=()=>{
   $('#zaino ul').replaceChildren(...missioni().map(([k,t])=>{const l=document.createElement('li');l.textContent=(k?'✓ ':'▶ ')+t;l.className=k?'si':'';return l}));
   $('#zc').textContent=`Bevi caffè (${S.caffe})`;$('#zc').disabled=!S.caffe||S.hp>=S.max;$('#zk').textContent=`Mangia cornetto (${S.corn})`;$('#zk').disabled=!S.corn||S.hp>=S.max;
