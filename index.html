@@ -61,7 +61,7 @@ body[data-m=gioco] #muto{bottom:auto;top:calc(66px + var(--st))}body[data-m=sel]
 #sipario{position:fixed;inset:0;z-index:8;background:repeating-linear-gradient(0deg,var(--ink) 0 40px,#58406c 40px 80px);animation:sip .45s steps(9)}@keyframes sip{from{clip-path:inset(0 100% 0 0)}}
 @media(min-width:1000px) and (min-height:680px){#dlg{width:960px;padding:16px 20px;gap:20px}#dlg p,#log{font-size:30px;line-height:1.2}#dlg img{width:136px;height:136px}#tit p,#tit button{font-size:30px}#tit p{max-width:none}}
 @media(max-width:760px) and (min-height:481px){.corpo{grid-template-columns:minmax(0,1fr);gap:11px;margin:0 auto}#sel{padding:calc(9px + var(--st)) 9px calc(9px + var(--sb))}#griglia{gap:6px}#griglia span{font-size:15px;padding:2px 0 3px}#griglia button{min-height:0}#griglia img{aspect-ratio:1.35}#sch{padding:11px;gap:8px}body[data-m=sel] .bot{position:sticky;bottom:-9px;margin:0 -11px -11px;padding:9px 11px;background:var(--carta);border-top:3px solid var(--ink);border-radius:0 0 6px 6px}#sch img{width:100px;height:96px}#sch h2{font-size:30px}#sch q{min-height:0;line-height:1.15}.ab{min-height:0}
- #hud{flex-wrap:wrap}#ob{order:3;flex:1 0 100%;height:auto;min-height:46px;padding:5px 11px}body[data-m=gioco] #muto{top:calc(12px + var(--st));right:106px}#luogo{top:calc(124px + var(--st))}#toast{top:calc(164px + var(--st))}#dlg img{width:88px;height:88px}#dlg{gap:10px;padding:11px 12px}#menu{padding:11px}}
+ #hud{flex-wrap:wrap}#ob{order:3;flex:1 0 100%;height:auto;min-height:46px;padding:5px 11px}body[data-m=gioco] #muto{top:calc(12px + var(--st));right:106px}#luogo{top:calc(154px + var(--st))}#toast{top:calc(194px + var(--st))}#dlg img{width:88px;height:88px}#dlg{gap:10px;padding:11px 12px}#menu{padding:11px}}
 @media(max-height:480px){
  #tit{padding:calc(10px + var(--st)) 12px 0;gap:8px}#tit h1 span{font-size:40px}#tit h1 small{font-size:20px;margin-top:8px}#tit p{padding:4px 12px;font-size:15px}
  #sel{padding-top:8px;padding-bottom:8px}#sel h1{font-size:20px;margin:0 0 8px}
@@ -578,13 +578,19 @@ const rimisura=()=>{for(const t of[0,120,350,800])setTimeout(()=>{scrollTo(0,0);
 addEventListener('resize',rimisura);addEventListener('orientationchange',()=>{ferma();rimisura()});addEventListener('pageshow',rimisura);
 // niente zoom: pizzico (anche croce + A insieme) e doppio tocco
 for(const n of['gesturestart','gesturechange','gestureend'])document.addEventListener(n,e=>e.preventDefault(),{passive:false});
-for(const n of['touchstart','touchmove'])document.addEventListener(n,e=>{if(e.cancelable&&(e.touches.length>1||e.target.closest('#pad,#cv')))e.preventDefault()},{passive:false});
-{let ut=0,sx=0,sy=0;document.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
- document.addEventListener('touchend',e=>{const t=e.changedTouches[0],ora=e.timeStamp,rapido=ora-ut<400;ut=ora;if(!rapido||!e.cancelable||e.target.closest('#pad,#cv')||Math.hypot(t.clientX-sx,t.clientY-sy)>12)return;e.preventDefault();e.target.click()},{passive:false})}
+// ogni dito e' seguito da solo: se il clic del browser viene bloccato, lo rifacciamo noi
+{const dita=new Map();let ut=0;
+ document.addEventListener('touchstart',e=>{const blocca=e.touches.length>1||!!e.target.closest('#pad,#cv');if(blocca&&e.cancelable)e.preventDefault();for(const t of e.changedTouches)dita.set(t.identifier,{x:t.clientX,y:t.clientY,b:blocca&&e.cancelable})},{passive:false});
+ document.addEventListener('touchmove',e=>{if(e.cancelable&&(e.touches.length>1||e.target.closest('#pad,#cv')))e.preventDefault()},{passive:false});
+ document.addEventListener('touchcancel',e=>{for(const t of e.changedTouches)dita.delete(t.identifier)});
+ document.addEventListener('touchend',e=>{const ora=e.timeStamp,rapido=ora-ut<400;ut=ora;for(const t of e.changedTouches){const d=dita.get(t.identifier);dita.delete(t.identifier);if(!d||e.target.closest('#pad,#cv')||!(d.b||rapido&&e.cancelable)||Math.hypot(t.clientX-d.x,t.clientY-d.y)>12)continue;if(e.cancelable)e.preventDefault();e.target.click()}},{passive:false})}
+document.addEventListener('contextmenu',e=>e.preventDefault()); // pressione lunga su Android
 document.addEventListener('dblclick',e=>e.preventDefault());
 // se lo zoom scatta comunque, torna da solo alla misura giusta
 if(window.visualViewport){let zt;visualViewport.addEventListener('resize',()=>{clearTimeout(zt);if(visualViewport.scale>1.02)zt=setTimeout(()=>{const m=document.querySelector('meta[name=viewport]'),c=m.content;m.content=c.replace('initial-scale=1','initial-scale=1.0001,minimum-scale=1');setTimeout(()=>{m.content=c;rimisura()},60)},200)})}
 const attesa=ms=>new Promise(r=>setTimeout(r,ms*(VM.veloce?0.02:1)));
+// alcuni Android (pennino) dichiarano un puntatore preciso: conta anche il tipo di dispositivo
+const TELEFONO=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad/.test(navigator.userAgent);
 const caso=a=>a[Math.random()*a.length|0];
 const VM=window.VM={}; // appiglio per le prove automatiche
 // ---------- memoria ----------
@@ -595,7 +601,7 @@ const SPR={};for(const k of [...IDS,'norma','antonello'])SPR[k]=sprite(who(k).lo
 const BASE=mappaBase();for(const o of OGG){o.img=immOgg(o);if(o.wall)BASE.getContext('2d').drawImage(o.img,o.x*T,o.y*T)}
 // ---------- suono ----------
 const AU={on:mem.get('vm_audio','localStorage')!==false,c:null,song:null,
- init(){if(!this.c){try{const A=window.AudioContext||window.webkitAudioContext;this.c=new A();this.m=this.c.createGain();this.m.gain.value=this.on?.5:0;this.m.connect(this.c.destination);const n=this.c.sampleRate*.3|0;this.nb=this.c.createBuffer(1,n,this.c.sampleRate);const d=this.nb.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;setInterval(()=>this.tick(),60)}catch(e){this.c=null}}if(this.c&&this.c.state=='suspended')this.c.resume()},
+ init(){if(!this.c){try{const A=window.AudioContext||window.webkitAudioContext;this.c=new A();this.m=this.c.createGain();this.m.gain.value=this.on?.5:0;this.m.connect(this.c.destination);const n=this.c.sampleRate*.3|0;this.nb=this.c.createBuffer(1,n,this.c.sampleRate);const d=this.nb.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;setInterval(()=>this.tick(),60)}catch(e){this.c=null}}if(this.c&&this.c.state!='running'&&this.c.state!='closed'){const p=this.c.resume();if(p)p.catch(()=>{})}},
  nota(f,t,d,ty='square',v=.08,f2){if(!this.c)return;const o=this.c.createOscillator(),g=this.c.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v,t+d*.6);g.gain.linearRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(this.m);o.start(t);o.stop(t+d+.02)},
  noise(t,d,v=.05,hp=4000){if(!this.c)return;const s=this.c.createBufferSource(),g=this.c.createGain(),f=this.c.createBiquadFilter();s.buffer=this.nb;f.type='highpass';f.frequency.value=hp;g.gain.setValueAtTime(v,t);g.gain.linearRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(g);g.connect(this.m);s.start(t);s.stop(t+d)},
  play(n){if(this.nome==n)return;this.nome=n;const s=BRANI[n];this.song=s?{...s,p:s.v.map(x=>x.trim().split(/\s+/))}:null;this.i=0;this.next=this.c?this.c.currentTime+.08:0},
@@ -853,7 +859,7 @@ function mostra(id){scelto=id;const p=PG[id];document.querySelectorAll('#griglia
   $('#sch img').src=RITRATTI[id];$('#sch h2').textContent=p.n;$('#sch h3').textContent=p.r+' · '+p.t;$('#sch q').textContent=p.q;const fatto=(mem.get('vm_finiti','localStorage')||[]).includes(id);$('#fs').textContent=fatto?'✓ Finale: '+FINALI[id].t:'Finale ancora da scoprire';$('#sch .ab b').textContent=p.ab;$('#sch .ab span').textContent=p.abd;
   $('#sch ul').replaceChildren(...['Energia','Grinta','Pazienza'].map((n,i)=>{const l=document.createElement('li');l.textContent=n;const s=document.createElement('i');s.textContent='●'.repeat(p.st[i]);const o=document.createElement('u');o.textContent='●'.repeat(5-p.st[i]);l.append(s,o);return l}));$('#via').textContent='Gioca con '+p.n}
 async function via(id){AU.init();AU.fx('su');nuovo(id);CL.scelto(id);avvia();const v=PG[id].v;await dici([['','Casa di Cura Villa Mafalda, Roma. Terapia Intensiva. Ore 7:00.'],['P',v.arr],['','Un telefono squilla. Poi due. Poi tutti. Qualcuno grida dalla postazione infermieri…']]);
-  await fase(1,'Il caos');avviso(matchMedia('(pointer:coarse)').matches?'Usa la croce o tocca dove andare. A per parlare.':'Frecce per muoverti, Invio per parlare. O clicca dove andare.')}
+  await fase(1,'Il caos');avviso(TELEFONO?'Usa la croce o tocca dove andare. A per parlare.':'Frecce per muoverti, Invio per parlare. O clicca dove andare.')}
 function avvia(){modo='gioco';occupato=false;document.body.classList.remove('scena');CUT=[];squat=0;mini=null;G.tieni=null;G.nascosto=0;G.vai=0;cool=radar=invis=0;part=[];emo=[];guida=null;giu.length=0;document.body.dataset.m='gioco';$('#sel').hidden=$('#tit').hidden=$('#fine').hidden=true;$('#hud').hidden=false;G.dir=0;stanza=-1;popola();AU.play('reparto')}
 function continua(){S=mem.get('vm_save','localStorage');if(!S)return selezione();AU.init();avvia()}
 function zaino(){if(modo!='gioco'||!S)return;const z=$('#zaino');if(!z.hidden){z.hidden=true;occupato=false;return}if(occupato)return;occupato=true;z.hidden=false;const agg=()=>{
@@ -878,7 +884,8 @@ addEventListener('keydown',e=>{AU.init();const k=e.key;
     if(inB&&k!='Enter'&&k!=' '){document.activeElement.click()}}
   if(k=='x'||k=='X')abilita();if(k=='Escape'||k=='m'||k=='M'){if(modo=='sel')titolo();else zaino()}});
 addEventListener('keyup',e=>{if(e.key in TASTI)molla(TASTI[e.key])});addEventListener('blur',()=>ferma());
-addEventListener('pointerdown',()=>AU.init(),true);
+for(const n of['pointerdown','pointerup','touchend','click'])addEventListener(n,()=>AU.init(),true); // Android sblocca l'audio al rilascio, iPhone dopo una chiamata richiede un nuovo tocco
+
 // croce: segue un solo dito, con margine in diagonale e rilascio garantito anche se la croce sparisce sotto il dito
 const croce={dito:null,dir:null,fine:-1e9,
  lascia(){if(croce.dir!==null)molla(croce.dir);if(croce.dito!==null)croce.fine=performance.now();croce.dito=croce.dir=null;delete $('#croce').dataset.d},
@@ -892,7 +899,7 @@ function ferma(){giu.length=0;path=[];pathAct=null;colpo=null;if(croce.dito!==nu
  for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(e.pointerId===croce.dito)croce.lascia()},true);
  p.addEventListener('lostpointercapture',e=>{if(e.pointerId===croce.dito)croce.lascia()});
  for(const n of['touchend','touchcancel'])addEventListener(n,e=>{if(croce.dito!==null&&e.touches&&![...e.touches].some(t=>p.contains(t.target)))croce.lascia()},true);
- document.addEventListener('visibilitychange',()=>{if(document.hidden)ferma()})}
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(modo=='gioco'&&!occupato)salva();ferma()}})}
 $('#bA').addEventListener('pointerdown',e=>{e.preventDefault();azione()});$('#bX').addEventListener('pointerdown',e=>{e.preventDefault();abilita()});
 $('#dlg').onclick=()=>dlgOk&&dlgOk();$('#inizia').onclick=()=>{AU.init();AU.fx('su');selezione()};$('#cont').onclick=continua;$('#via').onclick=()=>via(scelto);$('#ind').onclick=titolo;$('#ancora').onclick=()=>{part=[];selezione()};$('#bz').onclick=zaino;$('#zx').onclick=zaino;$('#zq').onclick=()=>{salva();occupato=false;titolo()};$('#ob').onclick=()=>{if(!occupato){traccia(10);avviso('Segui i puntini sul pavimento')}};
 $('#muto').onclick=()=>{AU.init();AU.muta()};$('#muto').textContent=AU.on?'♪ Sì':'♪ No';
@@ -984,8 +991,8 @@ function disTitolo(){const t=tempo,g=cx;const C=['#3858b0','#5884d0','#80b4e8','
   R(g,'#68b878',0,by,VW,46);R(g,'#8cd48c',0,by,VW,3);R(g,'#d8ccb0',0,by+14,VW,24);R(g,'#f0e8d0',0,by+14,VW,2);R(g,'#b8a888',0,by+37,VW,2);
   const sp=30,tot=Math.max(VW+40,IDS.length*sp+20);IDS.forEach((id,i)=>{const x=((t*22+i*sp)%tot)-20;omino(id,x,by+17,3,t*7+i,{})})}
 let prec=0;function giro(ts){const dt=Math.min(.05,(ts-prec)/1000||0);prec=ts;try{agg(dt);disegna()}catch(e){console.error(e)}requestAnimationFrame(giro)}
-if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');addEventListener('touchstart',()=>document.body.classList.add('touch'),{once:true,passive:true});
-Object.defineProperties(VM,Object.getOwnPropertyDescriptors({croce,giu,recita,avvia,nuovo,muove:()=>path.length>0,get S(){return S},get G(){return G},get modo(){return modo},get occ(){return occupato},get NPC(){return NPC},get FOE(){return FOE},get B(){return B},mete,vaiA,strada,via,selezione,titolo,lotta,parla,effetto,agg,popola,fase,finale,set S(v){S=v}}));
+if(TELEFONO)document.body.classList.add('touch');addEventListener('touchstart',()=>document.body.classList.add('touch'),{once:true,passive:true});
+Object.defineProperties(VM,Object.getOwnPropertyDescriptors({AU,croce,giu,recita,avvia,nuovo,muove:()=>path.length>0,get S(){return S},get G(){return G},get modo(){return modo},get occ(){return occupato},get NPC(){return NPC},get FOE(){return FOE},get B(){return B},mete,vaiA,strada,via,selezione,titolo,lotta,parla,effetto,agg,popola,fase,finale,set S(v){S=v}}));
 (document.fonts?document.fonts.load('20px Mafalda'):Promise.resolve()).finally(()=>{titolo();requestAnimationFrame(giro)});
 // ---------- CLASSIFICA CONDIVISA ----------
 // Contatore pubblico gratuito (Abacus). Si inviano solo codici anonimi pg01..pg12, uno per partita iniziata.
